@@ -1,0 +1,26 @@
+--- a/src/GridText.c
++++ b/src/GridText.c
+@@ -8419,6 +8419,13 @@
+ 		    temp_chr = UCH(*temp_ptr);
+ 		}
+ 
++		fprintf(stderr,
++			"UTF8TRACE line=%d index=%d count=%d offset=%d first=%d last=%d size=%d length=%d off2=%d input=%02X output=%04X temp_len=%lu\n",
++			line_num, byte_num, byte_count, byte_offset,
++			FieldFirst(cur, this_wrap), FieldLast(cur, this_wrap),
++			cur->size, cur->length, off2, (unsigned) cell_chr,
++			(unsigned) temp_chr, (unsigned long) temp_len);
++
+ 		if (cell_chr != temp_chr) {
+ 		    CTRACE2(TRACE_GRIDTEXT,
+ 			    (tfp, "line %d %d/%d [%d..%d] map %d %04X->%04X\n",
+@@ -8446,6 +8453,9 @@
+ 		    in_field = off2;
+ 		}
+ 	    } else {
++		fprintf(stderr, "UTF8TRACE raw line=%d index=%d offset=%d input=%02X\n",
++			line_num, byte_num, byte_offset, (unsigned) cell_chr);
++
+ 		byte_offset++;
+ 	    }
+ 
