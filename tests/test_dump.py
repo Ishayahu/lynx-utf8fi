@@ -2,6 +2,8 @@ import html, json, pathlib, subprocess, sys
 out=pathlib.Path("report")
 out.mkdir(exist_ok=True)
 lynx=str(pathlib.Path(sys.argv[1]).resolve())
+cfg=pathlib.Path(lynx).parent/"lynx.cfg"
+if not cfg.is_file(): sys.exit(f"Missing configuration: {cfg}")
 cases={"text":("Все авторы","Все авторы"),"link":('<a href="example.html">Все авторы</a>',"Все авторы"),"ascii-select":("<select><option>All authors</option></select>","[All authors]"),"cyrillic-select":("<select><option>Все авторы</option></select>","[Все авторы]"),"topic-select":("<select><option>Все разделы</option></select>","[Все разделы]"),"label-select":('<label>Автор <select><option value="">Все авторы</option></select></label>',"Автор [Все авторы]")}
 cases["two-selects"]=(cases["label-select"][0]+' <label>Раздел <select><option value="">Все разделы</option></select></label>',"Автор [Все авторы] Раздел [Все разделы]")
 cases["form"]=('<form><label>Поиск <input type="search"></label> '+cases["two-selects"][0]+"</form>",None)
@@ -10,7 +12,7 @@ for name,(body,expected) in cases.items():
     p=out/(name+".html")
     p.write_text('<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><title>Test</title></head><body>'+body+'</body></html>',encoding="utf-8")
     for width in (40,80,120):
-        r=subprocess.run([lynx,"-dump","-nolist","-display_charset=UTF-8",f"-width={width}",p.resolve().as_uri()],capture_output=True,timeout=30)
+        r=subprocess.run([lynx,f"-cfg={cfg}","-dump","-nolist","-display_charset=UTF-8",f"-width={width}",p.resolve().as_uri()],capture_output=True,timeout=30)
         stem=f"{name}-{width}"
         (out/(stem+".txt")).write_bytes(r.stdout)
         (out/(stem+".stderr")).write_bytes(r.stderr)
@@ -18,7 +20,7 @@ for name,(body,expected) in cases.items():
         invalid=[ord(c)-0xdc00 for c in s if 0xdc80<=ord(c)<=0xdcff]
         normalized=" ".join(s.split())
         match=normalized==expected if expected is not None else ("[Все авторы]" in normalized and "[Все разделы]" in normalized)
-        results.append(dict(case=name,width=width,exit=r.returncode,invalid=invalid,match=match,output=s))
+        results.append(dict(case=name,width=width,exit=r.returncode,invalid=invalid,match=match,output=s,stderr=r.stderr.decode("utf-8","backslashreplace")))
 (out/"summary.json").write_text(json.dumps(results,ensure_ascii=True,indent=2),encoding="utf-8")
 print(json.dumps(results,ensure_ascii=True,indent=2))
 if any(r["exit"] for r in results): sys.exit(2)
