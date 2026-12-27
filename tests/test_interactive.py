@@ -28,6 +28,8 @@ for label in ("ЖЯ", "שלום", "中文", "A𐐀B"):
     child = pexpect.spawn(str(lynx), [f"-cfg={lynx.parent / 'lynx.cfg'}",
         "-display_charset=UTF-8", f"http://127.0.0.1:{server.server_port}/"],
         env=env, encoding="utf-8", dimensions=(24, 80), timeout=10)
+    transcript = (out / (str(ord(label[0])) + ".terminal.log")).open("w", encoding="utf-8")
+    child.logfile_read = transcript
     screen = pyte.Screen(80, 24)
     stream = pyte.Stream(screen)
     def wait_for(predicate):
@@ -53,7 +55,13 @@ for label in ("ЖЯ", "שלום", "中文", "A𐐀B"):
         child.send("\r")
         wait_for(lambda s: any(q.get("choice") == ["second"] for q in requests))
         print("PASS", repr(label), requests)
+    except Exception:
+        transcript.flush()
+        print("TERMINAL:", repr(pathlib.Path(transcript.name).read_text(encoding="utf-8")), flush=True)
+        print("SCREEN:", "\n".join(screen.display), flush=True)
+        raise
     finally:
         child.close(force=True)
+        transcript.close()
         server.shutdown()
         server.server_close()
