@@ -7,6 +7,20 @@ if not cfg.is_file(): sys.exit(f"Missing configuration: {cfg}")
 cases={"text":("Все авторы","Все авторы"),"link":('<a href="example.html">Все авторы</a>',"Все авторы"),"ascii-select":("<select><option>All authors</option></select>","[All authors]"),"cyrillic-select":("<select><option>Все авторы</option></select>","[Все авторы]"),"topic-select":("<select><option>Все разделы</option></select>","[Все разделы]"),"label-select":('<label>Автор <select><option value="">Все авторы</option></select></label>',"Автор [Все авторы]")}
 cases["two-selects"]=(cases["label-select"][0]+' <label>Раздел <select><option value="">Все разделы</option></select></label>',"Автор [Все авторы] Раздел [Все разделы]")
 cases["form"]=('<form><label>Поиск <input type="search"></label> '+cases["two-selects"][0]+"</form>",None)
+# Additional regression cases: exact output, including surrounding text.
+for name, label in {
+    "hebrew": "שלום עולם",
+    "cjk": "中文選項",
+    "four-byte": "A𐐀B",
+    "mixed": "AéБ中𐐀Z",
+    "accented": "Café",
+}.items():
+    cases[name] = (f"Before <select><option>{label}</option></select> After", f"Before [{label}] After")
+cases["selected-second"] = ("<select><option>ABC</option><option selected>ЖЯ</option></select> END", "[ЖЯ] END")
+cases["equal-byte-options"] = ("<select><option>ABCD</option><option selected>ЖЯ</option></select> END", "[ЖЯ] END")
+cases["mixed-adjacent"] = ("<select><option>ЖЯ</option></select> <select><option>中文</option></select> END", "[ЖЯ] [中文] END")
+cases["wrap-boundary"] = ("0123456789 0123456789 0123456789 <select><option>ЖЯ</option></select> END", "0123456789 0123456789 0123456789 [ЖЯ] END")
+cases["ascii-control"] = ('<input size="4" value="ABCD"> END', "ABCD END")
 results=[]
 for name,(body,expected) in cases.items():
     p=out/(name+".html")
