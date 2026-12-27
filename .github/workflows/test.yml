@@ -27,6 +27,10 @@ jobs:
           ./configure --with-screen=ncursesw --with-ssl --enable-widec 2>&1 | tee ../report/configure.log
           make -j2 2>&1 | tee ../report/build.log
           ./lynx -version | tee ../report/version.txt
+      - name: Install interactive test dependencies
+        run: python3 -m pip install pexpect==4.9.0 pyte==0.8.2
+      - name: Interactive baseline
+        run: python3 tests/test_interactive.py upstream/lynx interactive-baseline
       - name: Run byte-level reproducer
         run: python3 tests/test_dump.py upstream/lynx
       - name: Apply diagnostic patch and rebuild
@@ -49,6 +53,8 @@ jobs:
         run: |
           python3 tests/test_dump.py upstream/lynx
           python3 -c 'import json; r=json.load(open("report/summary.json")); assert all(x["match"] and not x["invalid"] and x["exit"] == 0 for x in r), "Candidate fix failed"'
+      - name: Interactive candidate regression
+        run: python3 tests/test_interactive.py upstream/lynx interactive-candidate
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -57,3 +63,5 @@ jobs:
             report/
             baseline-report/
             diagnostic-report/
+            interactive-baseline/
+            interactive-candidate/
