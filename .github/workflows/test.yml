@@ -29,8 +29,19 @@ jobs:
           ./lynx -version | tee ../report/version.txt
       - name: Run byte-level reproducer
         run: python3 tests/test_dump.py upstream/lynx
+      - name: Apply diagnostic patch and rebuild
+        run: |
+          cd upstream
+          patch -p1 --fuzz=0 < ../patches/001-dump-diagnostics.patch
+          make -j2
+      - name: Capture diagnostic traces
+        run: |
+          mv report baseline-report
+          python3 tests/test_dump.py upstream/lynx
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: upstream-baseline
-          path: report/
+          path: |
+            report/
+            baseline-report/
