@@ -6,6 +6,8 @@ import pyte
 lynx = pathlib.Path(sys.argv[1]).resolve()
 out = pathlib.Path(sys.argv[2])
 out.mkdir(parents=True, exist_ok=True)
+save_mode = "--save" in sys.argv
+failures = []
 for label in ("ЖЯ", "שלום", "中文", "A𐐀B"):
     requests = []
     class Handler(BaseHTTPRequestHandler):
@@ -52,10 +54,29 @@ for label in ("ЖЯ", "שלום", "中文", "A𐐀B"):
         child.send("\r")
         wait_for(lambda s: any("BEFORE" in row and label in row and "AFTER" in row for row in s.splitlines()))
         (out / (str(ord(label[0])) + ".screen.txt")).write_text("\n".join(screen.display), encoding="utf-8")
-        child.send("\t")
-        child.send("\r")
-        wait_for(lambda s: any(q.get("choice") == ["second"] for q in requests))
-        print("PASS", repr(label), requests)
+        if save_mode:
+            target = (out / (str(ord(label[0])) + ".saved.txt")).resolve()
+            target.unlink(missing_ok=True)
+            child.send("p")
+            wait_for(lambda s: "Save to a local file" in s)
+            child.send("\r")
+            wait_for(lambda s: "filename" in s.lower() or "file name" in s.lower())
+            child.send("\x15")
+            child.send(str(target) + "\r")
+            wait_for(lambda s: target.exists() and target.stat().st_size > 0)
+            saved = target.read_bytes().decode("utf-8", errors="surrogateescape")
+            import re
+            match = re.search(r"BEFORE\s+\[([^\]]*)\]\s+AFTER", saved)
+            valid = not any(0xdc80 <= ord(c) <= 0xdcff for c in saved)
+            ok = bool(match and match.group(1).rstrip("_ ") == label and valid)
+            print("SAVE", repr(label), "PASS" if ok else "FAIL", repr(saved), flush=True)
+            if not ok:
+                failures.append(label)
+        else:
+            child.send("\t")
+            child.send("\r")
+            wait_for(lambda s: any(q.get("choice") == ["second"] for q in requests))
+            print("PASS", repr(label), requests)
     except Exception:
         transcript.flush()
         print("TERMINAL:", repr(pathlib.Path(transcript.name).read_text(encoding="utf-8")), flush=True)
@@ -66,3 +87,6 @@ for label in ("ЖЯ", "שלום", "中文", "A𐐀B"):
         transcript.close()
         server.shutdown()
         server.server_close()
+
+if failures and "--strict" in sys.argv:
+    raise SystemExit("Saved output mismatches: " + repr(failures))
