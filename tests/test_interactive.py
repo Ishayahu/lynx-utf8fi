@@ -26,6 +26,7 @@ for label in ("ЖЯ", "שלום", "中文", "A𐐀B"):
     threading.Thread(target=server.serve_forever, daemon=True).start()
     env = dict(os.environ, TERM="xterm", LANG="C.UTF-8", LC_ALL="C.UTF-8")
     child = pexpect.spawn(str(lynx), [f"-cfg={lynx.parent / 'lynx.cfg'}",
+        f"-lss={lynx.parent / 'samples/lynx.lss'}",
         "-display_charset=UTF-8", f"http://127.0.0.1:{server.server_port}/"],
         env=env, encoding="utf-8", dimensions=(24, 80), timeout=10)
     transcript = (out / (str(ord(label[0])) + ".terminal.log")).open("w", encoding="utf-8")
