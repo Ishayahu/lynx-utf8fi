@@ -1,0 +1,36 @@
+name: Lynx upstream baseline
+on:
+  push:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  reproduce:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      LANG: C.UTF-8
+      LC_ALL: C.UTF-8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential libncurses-dev libssl-dev zlib1g-dev libbz2-dev gettext pkg-config
+      - name: Download and build unmodified upstream release
+        run: |
+          mkdir -p report upstream
+          curl --fail --location --retry 3 https://invisible-mirror.net/archives/lynx/tarballs/lynx2.9.3.tar.bz2 -o upstream/lynx.tar.bz2
+          sha256sum upstream/lynx.tar.bz2 | tee report/source-sha256.txt
+          tar -xjf upstream/lynx.tar.bz2 -C upstream --strip-components=1
+          cd upstream
+          ./configure --with-screen=ncursesw --with-ssl --enable-widec 2>&1 | tee ../report/configure.log
+          make -j2 2>&1 | tee ../report/build.log
+          ./lynx -version | tee ../report/version.txt
+      - name: Run byte-level reproducer
+        run: python3 tests/test_dump.py upstream/lynx
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: upstream-baseline
+          path: report/
