@@ -1,0 +1,8 @@
+--- a/src/GridText.c
++++ b/src/GridText.c
+@@ -8437,2 +8437,5 @@
+ 		off2 += (int) temp_len;
+ 		byte_offset += (int) temp_len;
++		/* Option labels are already stored as bytes in the line buffer. */
++		if (cur->type == F_OPTION_LIST_TYPE)
++		    byte_num += (int) temp_len - 1;
