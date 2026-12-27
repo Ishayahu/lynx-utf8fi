@@ -38,6 +38,17 @@ jobs:
         run: |
           mv report baseline-report
           python3 tests/test_dump.py upstream/lynx
+      - name: Apply candidate fix and rebuild
+        run: |
+          mv report diagnostic-report
+          cd upstream
+          patch -R -p1 --fuzz=0 < ../patches/001-dump-diagnostics.patch
+          patch -p1 --fuzz=0 < ../patches/002-option-dump-utf8.patch
+          make -j2
+      - name: Verify candidate fix
+        run: |
+          python3 tests/test_dump.py upstream/lynx
+          python3 -c 'import json; r=json.load(open("report/summary.json")); assert all(x["match"] and not x["invalid"] and x["exit"] == 0 for x in r), "Candidate fix failed"'
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -45,3 +56,4 @@ jobs:
           path: |
             report/
             baseline-report/
+            diagnostic-report/
